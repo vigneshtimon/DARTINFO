@@ -1,0 +1,1595 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>DAR Standalone Decision Analysis App</title>
+    
+    <!-- Bootstrap 5 CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <!-- Bootstrap Icons -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.0/font/bootstrap-icons.css">
+    
+    <style>
+        :root {
+            --primary-color: #0d6efd;
+            --secondary-color: #6c757d;
+            --success-color: #198754;
+            --danger-color: #dc3545;
+            --warning-color: #ffc107;
+            --info-color: #0dcaf0;
+            --light-color: #f8f9fa;
+            --dark-color: #212529;
+        }
+        
+        body {
+            background-color: var(--light-color);
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        
+        .navbar-brand {
+            font-weight: 600;
+            color: var(--primary-color) !important;
+        }
+        
+        .nav-tabs .nav-link {
+            color: var(--secondary-color);
+            border: 1px solid #dee2e6;
+            border-bottom: none;
+        }
+        
+        .nav-tabs .nav-link.active {
+            background-color: white;
+            color: var(--primary-color);
+            border-color: #dee2e6;
+            border-bottom: none;
+        }
+        
+        .nav-tabs .nav-link.disabled {
+            color: #adb5bd;
+            cursor: not-allowed;
+        }
+        
+        .card {
+            border: none;
+            box-shadow: 0 0.125rem 0.25rem rgba(0, 0, 0, 0.075);
+            border-radius: 0.375rem;
+        }
+        
+        .card-header {
+            background-color: var(--primary-color);
+            color: white;
+            font-weight: 500;
+        }
+        
+        .table-responsive {
+            border-radius: 0.375rem;
+        }
+        
+        .table-striped tbody tr:nth-of-type(odd) {
+            background-color: rgba(0, 0, 0, 0.02);
+        }
+        
+        .form-control:focus, .form-select:focus {
+            border-color: var(--primary-color);
+            box-shadow: 0 0 0 0.2rem rgba(13, 110, 253, 0.25);
+        }
+        
+        .btn-primary {
+            background-color: var(--primary-color);
+            border-color: var(--primary-color);
+        }
+        
+        .btn-primary:hover {
+            background-color: #0b5ed7;
+            border-color: #0a58ca;
+        }
+        
+        .is-invalid {
+            border-color: var(--danger-color) !important;
+        }
+        
+        .is-valid {
+            border-color: var(--success-color) !important;
+        }
+        
+        .invalid-feedback {
+            display: block;
+            color: var(--danger-color);
+            font-size: 0.875rem;
+            margin-top: 0.25rem;
+        }
+        
+        .valid-feedback {
+            display: block;
+            color: var(--success-color);
+            font-size: 0.875rem;
+            margin-top: 0.25rem;
+        }
+        
+        .scoring-input {
+            width: 80px;
+            text-align: center;
+        }
+        
+        .rank-1 {
+            background-color: #d4edda !important;
+            font-weight: bold;
+        }
+        
+        .risk-heatmap {
+            display: grid;
+            grid-template-columns: 80px repeat(5, 1fr);
+            gap: 2px;
+            max-width: 500px;
+            margin: 20px auto;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        
+        .risk-cell {
+            aspect-ratio: 1;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            font-size: 0.9rem;
+            font-weight: bold;
+            border-radius: 4px;
+            border: 1px solid #dee2e6;
+            transition: transform 0.2s ease;
+        }
+        
+        .risk-cell:hover {
+            transform: scale(1.05);
+            z-index: 10;
+            box-shadow: 0 4px 8px rgba(0,0,0,0.2);
+        }
+        
+        .risk-label {
+            background-color: #f8f9fa;
+            border: 1px solid #dee2e6;
+            border-radius: 4px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 0.8rem;
+            font-weight: 600;
+            color: #495057;
+        }
+        
+        .risk-label-y {
+            writing-mode: vertical-rl;
+            text-orientation: mixed;
+        }
+        
+        .risk-low { 
+            background: linear-gradient(135deg, #d4edda 0%, #c3e6cb 100%); 
+            color: #155724; 
+            border-color: #b8dabc;
+        }
+        .risk-medium { 
+            background: linear-gradient(135deg, #fff3cd 0%, #ffeaa7 100%); 
+            color: #856404; 
+            border-color: #fde8a0;
+        }
+        .risk-high { 
+            background: linear-gradient(135deg, #f8d7da 0%, #f5c6cb 100%); 
+            color: #721c24; 
+            border-color: #f1b0b7;
+        }
+        .risk-critical { 
+            background: linear-gradient(135deg, #721c24 0%, #dc3545 100%); 
+            color: white; 
+            border-color: #6b1a20;
+        }
+        
+        .risk-legend {
+            display: flex;
+            justify-content: center;
+            gap: 20px;
+            margin-top: 20px;
+            flex-wrap: wrap;
+        }
+        
+        .legend-item {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 0.85rem;
+        }
+        
+        .legend-color {
+            width: 20px;
+            height: 20px;
+            border-radius: 3px;
+            border: 1px solid #dee2e6;
+        }
+        
+        .tab-navigation {
+            margin-top: 20px;
+            padding-top: 20px;
+            border-top: 1px solid #dee2e6;
+        }
+        
+        .weight-total {
+            font-weight: bold;
+            padding: 10px;
+            border-radius: 4px;
+            margin-top: 10px;
+        }
+        
+        .weight-total.valid {
+            background-color: #d4edda;
+            color: #155724;
+        }
+        
+        .weight-total.invalid {
+            background-color: #f8d7da;
+            color: #721c24;
+        }
+        
+        @media (max-width: 768px) {
+            .table-responsive {
+                font-size: 0.875rem;
+            }
+            
+            .scoring-input {
+                width: 60px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- Navigation -->
+    <nav class="navbar navbar-expand-lg navbar-light bg-white shadow-sm">
+        <div class="container">
+            <span class="navbar-brand">
+                <i class="bi bi-diagram-3"></i> DAR Decision Analysis
+            </span>
+            <div class="navbar-nav ms-auto">
+                <button class="btn btn-outline-primary btn-sm" onclick="loadSampleData()">
+                    <i class="bi bi-database"></i> Load Sample Data
+                </button>
+                <button class="btn btn-outline-danger btn-sm ms-2" onclick="clearAllData()">
+                    <i class="bi bi-trash"></i> Clear All
+                </button>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Main Container -->
+    <div class="container mt-4">
+        <!-- Tab Navigation -->
+        <ul class="nav nav-tabs" id="mainTabs" role="tablist">
+            <li class="nav-item" role="presentation">
+                <button class="nav-link active" id="setup-tab" data-bs-toggle="tab" data-bs-target="#setup" type="button" role="tab">
+                    <i class="bi bi-gear"></i> Decision Setup
+                </button>
+            </li>
+            <li class="nav-item" role="presentation">
+                <button class="nav-link disabled" id="criteria-tab" data-bs-toggle="tab" data-bs-target="#criteria" type="button" role="tab">
+                    <i class="bi bi-list-check"></i> Criteria
+                </button>
+            </li>
+            <li class="nav-item" role="presentation">
+                <button class="nav-link disabled" id="alternatives-tab" data-bs-toggle="tab" data-bs-target="#alternatives" type="button" role="tab">
+                    <i class="bi bi-diagram-2"></i> Alternatives
+                </button>
+            </li>
+            <li class="nav-item" role="presentation">
+                <button class="nav-link disabled" id="risks-tab" data-bs-toggle="tab" data-bs-target="#risks" type="button" role="tab">
+                    <i class="bi bi-exclamation-triangle"></i> Risks
+                </button>
+            </li>
+            <li class="nav-item" role="presentation">
+                <button class="nav-link disabled" id="recommendation-tab" data-bs-toggle="tab" data-bs-target="#recommendation" type="button" role="tab">
+                    <i class="bi bi-trophy"></i> Recommendation
+                </button>
+            </li>
+        </ul>
+
+        <!-- Tab Content -->
+        <div class="tab-content" id="mainTabContent">
+            <!-- Decision Setup Tab -->
+            <div class="tab-pane fade show active" id="setup" role="tabpanel">
+                <div class="card mt-3">
+                    <div class="card-header">
+                        <i class="bi bi-gear"></i> Decision Setup
+                    </div>
+                    <div class="card-body">
+                        <form id="setupForm">
+                            <div class="mb-3">
+                                <label for="decisionTitle" class="form-label">Decision Title *</label>
+                                <input type="text" class="form-control" id="decisionTitle" required>
+                                <div class="invalid-feedback">Please enter a decision title</div>
+                            </div>
+                            
+                            <div class="mb-3">
+                                <label for="decisionDescription" class="form-label">Description</label>
+                                <textarea class="form-control" id="decisionDescription" rows="4"></textarea>
+                            </div>
+                            
+                            <div class="row">
+                                <div class="col-md-6 mb-3">
+                                    <label for="decisionOwner" class="form-label">Owner</label>
+                                    <input type="text" class="form-control" id="decisionOwner">
+                                </div>
+                                <div class="col-md-6 mb-3">
+                                    <label for="decisionDate" class="form-label">Date</label>
+                                    <input type="date" class="form-control" id="decisionDate">
+                                </div>
+                            </div>
+                            
+                            <div class="mb-3">
+                                <label for="scoringScale" class="form-label">Scoring Scale *</label>
+                                <select class="form-select" id="scoringScale" required>
+                                    <option value="">Select scoring scale</option>
+                                    <option value="1-5">1-5</option>
+                                    <option value="1-10">1-10</option>
+                                </select>
+                                <div class="invalid-feedback">Please select a scoring scale</div>
+                            </div>
+                            
+                            <button type="submit" class="btn btn-primary">
+                                <i class="bi bi-save"></i> Save & Next
+                            </button>
+                        </form>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Criteria Tab -->
+            <div class="tab-pane fade" id="criteria" role="tabpanel">
+                <div class="card mt-3">
+                    <div class="card-header">
+                        <i class="bi bi-list-check"></i> Evaluation Criteria
+                    </div>
+                    <div class="card-body">
+                        <div class="d-flex justify-content-between align-items-center mb-3">
+                            <h5 class="mb-0">Criteria List</h5>
+                            <button class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#criteriaModal">
+                                <i class="bi bi-plus"></i> Add Criterion
+                            </button>
+                        </div>
+                        
+                        <div class="table-responsive">
+                            <table class="table table-striped" id="criteriaTable">
+                                <thead>
+                                    <tr>
+                                        <th>Name</th>
+                                        <th>Description</th>
+                                        <th>Weight %</th>
+                                        <th>Actions</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="criteriaTableBody">
+                                </tbody>
+                            </table>
+                        </div>
+                        
+                        <div id="weightTotal" class="weight-total">
+                            Total Weight: <span id="weightValue">0</span>%
+                        </div>
+                        
+                        <div class="tab-navigation">
+                            <button class="btn btn-secondary" onclick="previousTab()">
+                                <i class="bi bi-arrow-left"></i> Previous
+                            </button>
+                            <button class="btn btn-primary float-end" onclick="nextTab()">
+                                Next <i class="bi bi-arrow-right"></i>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Alternatives Tab -->
+            <div class="tab-pane fade" id="alternatives" role="tabpanel">
+                <div class="card mt-3">
+                    <div class="card-header">
+                        <i class="bi bi-diagram-2"></i> Alternatives & Scoring
+                    </div>
+                    <div class="card-body">
+                        <div class="d-flex justify-content-between align-items-center mb-3">
+                            <h5 class="mb-0">Alternatives</h5>
+                            <button class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#alternativeModal">
+                                <i class="bi bi-plus"></i> Add Alternative
+                            </button>
+                        </div>
+                        
+                        <div class="table-responsive">
+                            <table class="table table-striped" id="alternativesTable">
+                                <thead>
+                                    <tr>
+                                        <th>Name</th>
+                                        <th>Description</th>
+                                        <th>Cost</th>
+                                        <th>Timeline</th>
+                                        <th>Actions</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="alternativesTableBody">
+                                </tbody>
+                            </table>
+                        </div>
+                        
+                        <hr class="my-4">
+                        
+                        <h5 class="mb-3">Scoring Matrix</h5>
+                        <div class="table-responsive">
+                            <table class="table table-bordered" id="scoringTable">
+                                <thead id="scoringTableHead">
+                                </thead>
+                                <tbody id="scoringTableBody">
+                                </tbody>
+                            </table>
+                        </div>
+                        
+                        <div class="tab-navigation">
+                            <button class="btn btn-secondary" onclick="previousTab()">
+                                <i class="bi bi-arrow-left"></i> Previous
+                            </button>
+                            <button class="btn btn-primary float-end" onclick="nextTab()">
+                                Next <i class="bi bi-arrow-right"></i>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Risks Tab -->
+            <div class="tab-pane fade" id="risks" role="tabpanel">
+                <div class="card mt-3">
+                    <div class="card-header">
+                        <i class="bi bi-exclamation-triangle"></i> Risk Assessment
+                    </div>
+                    <div class="card-body">
+                        <div class="d-flex justify-content-between align-items-center mb-3">
+                            <h5 class="mb-0">Risk Register</h5>
+                            <button class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#riskModal">
+                                <i class="bi bi-plus"></i> Add Risk
+                            </button>
+                        </div>
+                        
+                        <div class="table-responsive">
+                            <table class="table table-striped" id="risksTable">
+                                <thead>
+                                    <tr>
+                                        <th>Description</th>
+                                        <th>Probability (1-5)</th>
+                                        <th>Impact (1-5)</th>
+                                        <th>Exposure</th>
+                                        <th>Actions</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="risksTableBody">
+                                </tbody>
+                            </table>
+                        </div>
+                        
+                        <h5 class="mb-3">Risk Heatmap</h5>
+                        <p class="text-muted text-center mb-3">Click on cells to see risk levels. Hover for details.</p>
+                        <div class="risk-heatmap" id="riskHeatmap">
+                        </div>
+                        
+                        <div class="risk-legend">
+                            <div class="legend-item">
+                                <div class="legend-color risk-low"></div>
+                                <span>Low (1-5)</span>
+                            </div>
+                            <div class="legend-item">
+                                <div class="legend-color risk-medium"></div>
+                                <span>Medium (6-10)</span>
+                            </div>
+                            <div class="legend-item">
+                                <div class="legend-color risk-high"></div>
+                                <span>High (11-15)</span>
+                            </div>
+                            <div class="legend-item">
+                                <div class="legend-color risk-critical"></div>
+                                <span>Critical (16-25)</span>
+                            </div>
+                        </div>
+                        
+                        <div class="tab-navigation">
+                            <button class="btn btn-secondary" onclick="previousTab()">
+                                <i class="bi bi-arrow-left"></i> Previous
+                            </button>
+                            <button class="btn btn-primary float-end" onclick="nextTab()">
+                                Next <i class="bi bi-arrow-right"></i>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Recommendation Tab -->
+            <div class="tab-pane fade" id="recommendation" role="tabpanel">
+                <div class="card mt-3">
+                    <div class="card-header">
+                        <i class="bi bi-trophy"></i> Final Recommendation
+                    </div>
+                    <div class="card-body">
+                        <h5 class="mb-3">Ranked Alternatives</h5>
+                        <div class="table-responsive">
+                            <table class="table table-striped" id="recommendationTable">
+                                <thead>
+                                    <tr>
+                                        <th>Rank</th>
+                                        <th>Alternative</th>
+                                        <th>Total Score</th>
+                                        <th>Key Criteria Performance</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="recommendationTableBody">
+                                </tbody>
+                            </table>
+                        </div>
+                        
+                        <div class="alert alert-info mt-3" id="topAlternativeInfo">
+                        </div>
+                        
+                        <hr class="my-4">
+                        
+                        <div class="form-check mb-3">
+                            <input class="form-check-input" type="checkbox" id="overrideRecommendation">
+                            <label class="form-check-label" for="overrideRecommendation">
+                                Override recommendation
+                            </label>
+                        </div>
+                        
+                        <div class="mb-3">
+                            <label for="overrideJustification" class="form-label">Justification</label>
+                            <textarea class="form-control" id="overrideJustification" rows="4" placeholder="Explain why you're overriding the recommendation..."></textarea>
+                        </div>
+                        
+                        <div class="card bg-light">
+                            <div class="card-body">
+                                <h6>Summary</h6>
+                                <p><strong>Decision:</strong> <span id="summaryTitle"></span></p>
+                                <p><strong>Recommended Alternative:</strong> <span id="summaryAlternative"></span></p>
+                                <p><strong>Score Difference:</strong> <span id="summaryDifference"></span></p>
+                            </div>
+                        </div>
+                        
+                        <div class="tab-navigation">
+                            <button class="btn btn-secondary" onclick="previousTab()">
+                                <i class="bi bi-arrow-left"></i> Previous
+                            </button>
+                            <button class="btn btn-success float-end" onclick="exportToPDF()">
+                                <i class="bi bi-file-pdf"></i> Export PDF
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Criteria Modal -->
+    <div class="modal fade" id="criteriaModal" tabindex="-1">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title">Add/Edit Criterion</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <form id="criteriaForm">
+                        <input type="hidden" id="criteriaId">
+                        <div class="mb-3">
+                            <label for="criteriaName" class="form-label">Name *</label>
+                            <input type="text" class="form-control" id="criteriaName" required>
+                        </div>
+                        <div class="mb-3">
+                            <label for="criteriaDescription" class="form-label">Description</label>
+                            <textarea class="form-control" id="criteriaDescription" rows="3"></textarea>
+                        </div>
+                        <div class="mb-3">
+                            <label for="criteriaWeight" class="form-label">Weight % *</label>
+                            <input type="number" class="form-control" id="criteriaWeight" min="1" max="100" required>
+                        </div>
+                    </form>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="button" class="btn btn-primary" onclick="saveCriteria()">Save</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Alternative Modal -->
+    <div class="modal fade" id="alternativeModal" tabindex="-1">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title">Add/Edit Alternative</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <form id="alternativeForm">
+                        <input type="hidden" id="alternativeId">
+                        <div class="mb-3">
+                            <label for="alternativeName" class="form-label">Name *</label>
+                            <input type="text" class="form-control" id="alternativeName" required>
+                        </div>
+                        <div class="mb-3">
+                            <label for="alternativeDescription" class="form-label">Description</label>
+                            <textarea class="form-control" id="alternativeDescription" rows="3"></textarea>
+                        </div>
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                <label for="alternativeCost" class="form-label">Cost</label>
+                                <input type="text" class="form-control" id="alternativeCost">
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label for="alternativeTimeline" class="form-label">Timeline</label>
+                                <input type="text" class="form-control" id="alternativeTimeline">
+                            </div>
+                        </div>
+                    </form>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="button" class="btn btn-primary" onclick="saveAlternative()">Save</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Risk Modal -->
+    <div class="modal fade" id="riskModal" tabindex="-1">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title">Add/Edit Risk</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <form id="riskForm">
+                        <input type="hidden" id="riskId">
+                        <div class="mb-3">
+                            <label for="riskDescription" class="form-label">Description *</label>
+                            <textarea class="form-control" id="riskDescription" rows="3" required></textarea>
+                        </div>
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                <label for="riskProbability" class="form-label">Probability (1-5) *</label>
+                                <select class="form-select" id="riskProbability" required>
+                                    <option value="">Select probability</option>
+                                    <option value="1">1 - Very Low</option>
+                                    <option value="2">2 - Low</option>
+                                    <option value="3">3 - Medium</option>
+                                    <option value="4">4 - High</option>
+                                    <option value="5">5 - Very High</option>
+                                </select>
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label for="riskImpact" class="form-label">Impact (1-5) *</label>
+                                <select class="form-select" id="riskImpact" required>
+                                    <option value="">Select impact</option>
+                                    <option value="1">1 - Minimal</option>
+                                    <option value="2">2 - Minor</option>
+                                    <option value="3">3 - Moderate</option>
+                                    <option value="4">4 - Major</option>
+                                    <option value="5">5 - Critical</option>
+                                </select>
+                            </div>
+                        </div>
+                    </form>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="button" class="btn btn-primary" onclick="saveRisk()">Save</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Bootstrap JS -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <!-- jsPDF -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    
+    <script>
+        // Application State
+        let appData = {
+            setup: {
+                title: '',
+                description: '',
+                owner: '',
+                date: '',
+                scoringScale: ''
+            },
+            criteria: [],
+            alternatives: [],
+            risks: [],
+            scores: {}
+        };
+
+        // Initialize application
+        document.addEventListener('DOMContentLoaded', function() {
+            loadData();
+            setTodayDate();
+            setupEventListeners();
+            updateTabStates();
+        });
+
+        // Set today's date as default
+        function setTodayDate() {
+            const today = new Date().toISOString().split('T')[0];
+            document.getElementById('decisionDate').value = today;
+        }
+
+        // Setup event listeners
+        function setupEventListeners() {
+            // Setup form submission
+            document.getElementById('setupForm').addEventListener('submit', function(e) {
+                e.preventDefault();
+                if (validateSetup()) {
+                    saveSetup();
+                    enableTab('criteria');
+                    switchToTab('criteria');
+                }
+            });
+
+            // Tab switching
+            document.querySelectorAll('[data-bs-toggle="tab"]').forEach(tab => {
+                tab.addEventListener('shown.bs.tab', function(e) {
+                    updateTabStates();
+                    
+                    // Generate recommendation when switching to recommendation tab
+                    if (e.target.id === 'recommendation-tab') {
+                        generateRecommendation();
+                    }
+                });
+            });
+
+            // Override checkbox
+            document.getElementById('overrideRecommendation').addEventListener('change', function() {
+                document.getElementById('overrideJustification').disabled = !this.checked;
+            });
+        }
+
+        // Data persistence functions
+        function saveData() {
+            localStorage.setItem('darApp', JSON.stringify(appData));
+        }
+
+        function loadData() {
+            const saved = localStorage.getItem('darApp');
+            if (saved) {
+                appData = JSON.parse(saved);
+                populateForm();
+                updateAllTables();
+                updateTabStates();
+            }
+        }
+
+        function clearAllData() {
+            if (confirm('Are you sure you want to clear all data?')) {
+                localStorage.removeItem('darApp');
+                location.reload();
+            }
+        }
+
+        // Setup functions
+        function validateSetup() {
+            const title = document.getElementById('decisionTitle');
+            const scale = document.getElementById('scoringScale');
+            let isValid = true;
+
+            if (!title.value.trim()) {
+                title.classList.add('is-invalid');
+                isValid = false;
+            } else {
+                title.classList.remove('is-invalid');
+                title.classList.add('is-valid');
+            }
+
+            if (!scale.value) {
+                scale.classList.add('is-invalid');
+                isValid = false;
+            } else {
+                scale.classList.remove('is-invalid');
+                scale.classList.add('is-valid');
+            }
+
+            return isValid;
+        }
+
+        function saveSetup() {
+            appData.setup = {
+                title: document.getElementById('decisionTitle').value,
+                description: document.getElementById('decisionDescription').value,
+                owner: document.getElementById('decisionOwner').value,
+                date: document.getElementById('decisionDate').value,
+                scoringScale: document.getElementById('scoringScale').value
+            };
+            saveData();
+        }
+
+        function populateForm() {
+            if (appData.setup.title) {
+                document.getElementById('decisionTitle').value = appData.setup.title;
+                document.getElementById('decisionDescription').value = appData.setup.description;
+                document.getElementById('decisionOwner').value = appData.setup.owner;
+                document.getElementById('decisionDate').value = appData.setup.date;
+                document.getElementById('scoringScale').value = appData.setup.scoringScale;
+            }
+        }
+
+        // Tab management
+        function enableTab(tabId) {
+            const tab = document.getElementById(tabId + '-tab');
+            if (tab) {
+                tab.classList.remove('disabled');
+            }
+        }
+
+        function switchToTab(tabId) {
+            const tab = document.getElementById(tabId + '-tab');
+            const tabTrigger = new bootstrap.Tab(tab);
+            tabTrigger.show();
+        }
+
+        function previousTab() {
+            const activeTab = document.querySelector('.tab-pane.active').id;
+            const tabs = ['setup', 'criteria', 'alternatives', 'risks', 'recommendation'];
+            const currentIndex = tabs.indexOf(activeTab);
+            if (currentIndex > 0) {
+                switchToTab(tabs[currentIndex - 1]);
+            }
+        }
+
+        function nextTab() {
+            const activeTab = document.querySelector('.tab-pane.active').id;
+            const tabs = ['setup', 'criteria', 'alternatives', 'risks', 'recommendation'];
+            const currentIndex = tabs.indexOf(activeTab);
+            
+            // Validate before moving to next tab
+            if (activeTab === 'criteria' && !validateCriteria()) {
+                alert('Please add at least one criterion and ensure total weight equals 100%');
+                return;
+            }
+            if (activeTab === 'alternatives' && !validateAlternatives()) {
+                alert('Please add at least two alternatives');
+                return;
+            }
+            
+            if (currentIndex < tabs.length - 1) {
+                enableTab(tabs[currentIndex + 1]);
+                switchToTab(tabs[currentIndex + 1]);
+                
+                if (tabs[currentIndex + 1] === 'recommendation') {
+                    generateRecommendation();
+                }
+            }
+        }
+
+        function updateTabStates() {
+            const activeTab = document.querySelector('.tab-pane.active').id;
+            
+            // Enable tabs based on completion
+            if (appData.setup.title && appData.setup.scoringScale) {
+                enableTab('criteria');
+            }
+            if (appData.criteria.length > 0 && validateCriteria()) {
+                enableTab('alternatives');
+            }
+            if (appData.alternatives.length >= 2) {
+                enableTab('risks');
+            }
+            if (appData.alternatives.length >= 2) {
+                enableTab('recommendation');
+            }
+        }
+
+        // Criteria functions
+        function saveCriteria() {
+            const id = document.getElementById('criteriaId').value;
+            const name = document.getElementById('criteriaName').value;
+            const description = document.getElementById('criteriaDescription').value;
+            const weight = parseInt(document.getElementById('criteriaWeight').value);
+
+            if (!name || !weight) {
+                alert('Please fill in required fields');
+                return;
+            }
+
+            const criterion = {
+                id: id || Date.now().toString(),
+                name,
+                description,
+                weight
+            };
+
+            if (id) {
+                const index = appData.criteria.findIndex(c => c.id === id);
+                appData.criteria[index] = criterion;
+            } else {
+                appData.criteria.push(criterion);
+            }
+
+            saveData();
+            updateCriteriaTable();
+            bootstrap.Modal.getInstance(document.getElementById('criteriaModal')).hide();
+            document.getElementById('criteriaForm').reset();
+            document.getElementById('criteriaId').value = '';
+        }
+
+        function editCriteria(id) {
+            const criterion = appData.criteria.find(c => c.id === id);
+            if (criterion) {
+                document.getElementById('criteriaId').value = criterion.id;
+                document.getElementById('criteriaName').value = criterion.name;
+                document.getElementById('criteriaDescription').value = criterion.description;
+                document.getElementById('criteriaWeight').value = criterion.weight;
+                new bootstrap.Modal(document.getElementById('criteriaModal')).show();
+            }
+        }
+
+        function deleteCriteria(id) {
+            if (confirm('Delete this criterion?')) {
+                appData.criteria = appData.criteria.filter(c => c.id !== id);
+                saveData();
+                updateCriteriaTable();
+            }
+        }
+
+        function updateCriteriaTable() {
+            const tbody = document.getElementById('criteriaTableBody');
+            tbody.innerHTML = '';
+
+            appData.criteria.forEach(criterion => {
+                const row = tbody.insertRow();
+                row.innerHTML = `
+                    <td>${criterion.name}</td>
+                    <td>${criterion.description}</td>
+                    <td>${criterion.weight}%</td>
+                    <td>
+                        <button class="btn btn-sm btn-outline-primary" onclick="editCriteria('${criterion.id}')">
+                            <i class="bi bi-pencil"></i>
+                        </button>
+                        <button class="btn btn-sm btn-outline-danger" onclick="deleteCriteria('${criterion.id}')">
+                            <i class="bi bi-trash"></i>
+                        </button>
+                    </td>
+                `;
+            });
+
+            updateWeightTotal();
+        }
+
+        function updateWeightTotal() {
+            const total = appData.criteria.reduce((sum, c) => sum + c.weight, 0);
+            const totalElement = document.getElementById('weightValue');
+            const container = document.getElementById('weightTotal');
+            
+            totalElement.textContent = total;
+            
+            if (total === 100) {
+                container.className = 'weight-total valid';
+            } else {
+                container.className = 'weight-total invalid';
+            }
+        }
+
+        function validateCriteria() {
+            return appData.criteria.length > 0 && 
+                   appData.criteria.reduce((sum, c) => sum + c.weight, 0) === 100;
+        }
+
+        // Alternatives functions
+        function saveAlternative() {
+            const id = document.getElementById('alternativeId').value;
+            const name = document.getElementById('alternativeName').value;
+            const description = document.getElementById('alternativeDescription').value;
+            const cost = document.getElementById('alternativeCost').value;
+            const timeline = document.getElementById('alternativeTimeline').value;
+
+            if (!name) {
+                alert('Please enter a name');
+                return;
+            }
+
+            const alternative = {
+                id: id || Date.now().toString(),
+                name,
+                description,
+                cost,
+                timeline
+            };
+
+            if (id) {
+                const index = appData.alternatives.findIndex(a => a.id === id);
+                appData.alternatives[index] = alternative;
+            } else {
+                appData.alternatives.push(alternative);
+                // Initialize scores for new alternative
+                appData.criteria.forEach(criterion => {
+                    const scoreKey = `${alternative.id}_${criterion.id}`;
+                    if (!appData.scores[scoreKey]) {
+                        appData.scores[scoreKey] = '';
+                    }
+                });
+            }
+
+            saveData();
+            updateAlternativesTable();
+            updateScoringTable();
+            bootstrap.Modal.getInstance(document.getElementById('alternativeModal')).hide();
+            document.getElementById('alternativeForm').reset();
+            document.getElementById('alternativeId').value = '';
+        }
+
+        function editAlternative(id) {
+            const alternative = appData.alternatives.find(a => a.id === id);
+            if (alternative) {
+                document.getElementById('alternativeId').value = alternative.id;
+                document.getElementById('alternativeName').value = alternative.name;
+                document.getElementById('alternativeDescription').value = alternative.description;
+                document.getElementById('alternativeCost').value = alternative.cost;
+                document.getElementById('alternativeTimeline').value = alternative.timeline;
+                new bootstrap.Modal(document.getElementById('alternativeModal')).show();
+            }
+        }
+
+        function deleteAlternative(id) {
+            if (confirm('Delete this alternative?')) {
+                appData.alternatives = appData.alternatives.filter(a => a.id !== id);
+                // Clean up scores
+                Object.keys(appData.scores).forEach(key => {
+                    if (key.startsWith(id + '_')) {
+                        delete appData.scores[key];
+                    }
+                });
+                saveData();
+                updateAlternativesTable();
+                updateScoringTable();
+            }
+        }
+
+        function updateAlternativesTable() {
+            const tbody = document.getElementById('alternativesTableBody');
+            tbody.innerHTML = '';
+
+            appData.alternatives.forEach(alternative => {
+                const row = tbody.insertRow();
+                row.innerHTML = `
+                    <td>${alternative.name}</td>
+                    <td>${alternative.description}</td>
+                    <td>${alternative.cost}</td>
+                    <td>${alternative.timeline}</td>
+                    <td>
+                        <button class="btn btn-sm btn-outline-primary" onclick="editAlternative('${alternative.id}')">
+                            <i class="bi bi-pencil"></i>
+                        </button>
+                        <button class="btn btn-sm btn-outline-danger" onclick="deleteAlternative('${alternative.id}')">
+                            <i class="bi bi-trash"></i>
+                        </button>
+                    </td>
+                `;
+            });
+        }
+
+        function updateScoringTable() {
+            const thead = document.getElementById('scoringTableHead');
+            const tbody = document.getElementById('scoringTableBody');
+            
+            // Clear existing content
+            thead.innerHTML = '';
+            tbody.innerHTML = '';
+
+            // Build header
+            const headerRow = thead.insertRow();
+            headerRow.innerHTML = '<th>Alternative</th>';
+            appData.criteria.forEach(criterion => {
+                headerRow.innerHTML += `<th>${criterion.name}<br><small>${criterion.weight}%</small></th>`;
+            });
+            headerRow.innerHTML += '<th>Total</th><th>Rank</th>';
+
+            // Build body
+            appData.alternatives.forEach(alternative => {
+                const row = tbody.insertRow();
+                row.innerHTML = `<td><strong>${alternative.name}</strong></td>`;
+                
+                let totalScore = 0;
+                appData.criteria.forEach(criterion => {
+                    const scoreKey = `${alternative.id}_${criterion.id}`;
+                    const score = appData.scores[scoreKey] || '';
+                    const weightedScore = score && criterion.weight ? (score * criterion.weight / 100).toFixed(2) : '';
+                    
+                    if (score && !isNaN(score)) {
+                        totalScore += parseFloat(weightedScore);
+                    }
+                    
+                    row.innerHTML += `
+                        <td>
+                            <input type="number" 
+                                   class="form-control form-control-sm scoring-input" 
+                                   value="${score}" 
+                                   min="${appData.setup.scoringScale === '1-5' ? 1 : 1}" 
+                                   max="${appData.setup.scoringScale === '1-5' ? 5 : 10}"
+                                   onchange="updateScore('${alternative.id}', '${criterion.id}', this.value)">
+                            ${weightedScore ? `<br><small>${weightedScore}</small>` : ''}
+                        </td>
+                    `;
+                });
+                
+                row.innerHTML += `
+                    <td><strong>${totalScore.toFixed(2)}</strong></td>
+                    <td class="rank-cell" id="rank-${alternative.id}">-</td>
+                `;
+            });
+
+            // Calculate ranks
+            calculateRanks();
+        }
+
+        function updateScore(alternativeId, criterionId, score) {
+            const scoreKey = `${alternativeId}_${criterionId}`;
+            appData.scores[scoreKey] = score;
+            saveData();
+            updateScoringTable();
+        }
+
+        function calculateRanks() {
+            const scores = {};
+            
+            appData.alternatives.forEach(alternative => {
+                let totalScore = 0;
+                appData.criteria.forEach(criterion => {
+                    const scoreKey = `${alternative.id}_${criterion.id}`;
+                    const score = appData.scores[scoreKey];
+                    if (score && !isNaN(score)) {
+                        totalScore += parseFloat(score) * criterion.weight / 100;
+                    }
+                });
+                scores[alternative.id] = totalScore;
+            });
+
+            // Sort and assign ranks
+            const sorted = Object.entries(scores)
+                .sort((a, b) => b[1] - a[1])
+                .map((entry, index) => ({
+                    id: entry[0],
+                    score: entry[1],
+                    rank: index + 1
+                }));
+
+            sorted.forEach(item => {
+                const rankCell = document.getElementById(`rank-${item.id}`);
+                if (rankCell) {
+                    rankCell.textContent = item.rank;
+                    if (item.rank === 1) {
+                        rankCell.parentElement.classList.add('rank-1');
+                    } else {
+                        rankCell.parentElement.classList.remove('rank-1');
+                    }
+                }
+            });
+        }
+
+        function validateAlternatives() {
+            return appData.alternatives.length >= 2;
+        }
+
+        // Risks functions
+        function saveRisk() {
+            const id = document.getElementById('riskId').value;
+            const description = document.getElementById('riskDescription').value;
+            const probability = parseInt(document.getElementById('riskProbability').value);
+            const impact = parseInt(document.getElementById('riskImpact').value);
+
+            if (!description || !probability || !impact) {
+                alert('Please fill in all required fields');
+                return;
+            }
+
+            const risk = {
+                id: id || Date.now().toString(),
+                description,
+                probability,
+                impact,
+                exposure: probability * impact
+            };
+
+            if (id) {
+                const index = appData.risks.findIndex(r => r.id === id);
+                appData.risks[index] = risk;
+            } else {
+                appData.risks.push(risk);
+            }
+
+            saveData();
+            updateRisksTable();
+            updateRiskHeatmap();
+            bootstrap.Modal.getInstance(document.getElementById('riskModal')).hide();
+            document.getElementById('riskForm').reset();
+            document.getElementById('riskId').value = '';
+        }
+
+        function editRisk(id) {
+            const risk = appData.risks.find(r => r.id === id);
+            if (risk) {
+                document.getElementById('riskId').value = risk.id;
+                document.getElementById('riskDescription').value = risk.description;
+                document.getElementById('riskProbability').value = risk.probability;
+                document.getElementById('riskImpact').value = risk.impact;
+                new bootstrap.Modal(document.getElementById('riskModal')).show();
+            }
+        }
+
+        function deleteRisk(id) {
+            if (confirm('Delete this risk?')) {
+                appData.risks = appData.risks.filter(r => r.id !== id);
+                saveData();
+                updateRisksTable();
+                updateRiskHeatmap();
+            }
+        }
+
+        function updateRisksTable() {
+            const tbody = document.getElementById('risksTableBody');
+            tbody.innerHTML = '';
+
+            appData.risks.forEach(risk => {
+                const row = tbody.insertRow();
+                row.innerHTML = `
+                    <td>${risk.description}</td>
+                    <td>${risk.probability}</td>
+                    <td>${risk.impact}</td>
+                    <td>${risk.exposure}</td>
+                    <td>
+                        <button class="btn btn-sm btn-outline-primary" onclick="editRisk('${risk.id}')">
+                            <i class="bi bi-pencil"></i>
+                        </button>
+                        <button class="btn btn-sm btn-outline-danger" onclick="deleteRisk('${risk.id}')">
+                            <i class="bi bi-trash"></i>
+                        </button>
+                    </td>
+                `;
+            });
+        }
+
+        function updateRiskHeatmap() {
+            const heatmap = document.getElementById('riskHeatmap');
+            heatmap.innerHTML = '';
+
+            // Empty corner cell
+            const corner = document.createElement('div');
+            corner.className = 'risk-label';
+            corner.textContent = 'Impact ↓';
+            corner.style.fontSize = '0.75rem';
+            heatmap.appendChild(corner);
+
+            // Probability labels (X-axis)
+            const probLabels = ['', '1', '2', '3', '4', '5'];
+            probLabels.forEach((label, index) => {
+                const labelCell = document.createElement('div');
+                labelCell.className = 'risk-label';
+                if (index === 0) {
+                    labelCell.textContent = 'Probability →';
+                    labelCell.style.fontSize = '0.75rem';
+                } else {
+                    labelCell.innerHTML = `<small>${label}</small><br><small>Low</small>`;
+                }
+                heatmap.appendChild(labelCell);
+            });
+
+            // Impact labels and cells (Y-axis)
+            for (let impact = 5; impact >= 1; impact--) {
+                // Impact label
+                const impactLabel = document.createElement('div');
+                impactLabel.className = 'risk-label risk-label-y';
+                impactLabel.innerHTML = `<small>${impact}</small><br><small>${getImpactLabel(impact)}</small>`;
+                heatmap.appendChild(impactLabel);
+
+                // Risk cells for this impact level
+                for (let probability = 1; probability <= 5; probability++) {
+                    const exposure = probability * impact;
+                    const cell = document.createElement('div');
+                    cell.className = 'risk-cell';
+                    cell.innerHTML = `
+                        <strong>${exposure}</strong>
+                        <small style="font-size: 0.7rem; opacity: 0.8">${getRiskLevel(exposure)}</small>
+                    `;
+                    
+                    // Apply risk level styling
+                    if (exposure <= 5) {
+                        cell.classList.add('risk-low');
+                    } else if (exposure <= 10) {
+                        cell.classList.add('risk-medium');
+                    } else if (exposure <= 15) {
+                        cell.classList.add('risk-high');
+                    } else {
+                        cell.classList.add('risk-critical');
+                    }
+                    
+                    // Add tooltip with explanation
+                    cell.title = `Probability: ${probability} (${getProbabilityLabel(probability)})\nImpact: ${impact} (${getImpactLabel(impact)})\nExposure: ${exposure}\nLevel: ${getRiskLevel(exposure)}`;
+                    
+                    // Highlight cells where risks exist
+                    const hasRisk = appData.risks.some(risk => 
+                        risk.probability === probability && risk.impact === impact
+                    );
+                    if (hasRisk) {
+                        cell.style.border = '2px solid #212529';
+                        cell.style.fontWeight = '900';
+                    }
+                    
+                    heatmap.appendChild(cell);
+                }
+            }
+        }
+
+        function getProbabilityLabel(prob) {
+            const labels = ['', 'Very Low', 'Low', 'Medium', 'High', 'Very High'];
+            return labels[prob];
+        }
+
+        function getImpactLabel(impact) {
+            const labels = ['', 'Minimal', 'Minor', 'Moderate', 'Major', 'Critical'];
+            return labels[impact];
+        }
+
+        function getRiskLevel(exposure) {
+            if (exposure <= 5) return 'Low';
+            if (exposure <= 10) return 'Medium';
+            if (exposure <= 15) return 'High';
+            return 'Critical';
+        }
+
+        // Recommendation functions
+        function generateRecommendation() {
+            const tbody = document.getElementById('recommendationTableBody');
+            tbody.innerHTML = '';
+            
+            // Check if we have alternatives and criteria
+            if (!appData.alternatives || appData.alternatives.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="4" class="text-center text-muted">No alternatives available</td></tr>';
+                return;
+            }
+            
+            if (!appData.criteria || appData.criteria.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="4" class="text-center text-muted">No criteria available</td></tr>';
+                return;
+            }
+            
+            const scores = {};
+            
+            appData.alternatives.forEach(alternative => {
+                let totalScore = 0;
+                const criteriaScores = {};
+                let hasValidScores = false;
+                
+                appData.criteria.forEach(criterion => {
+                    const scoreKey = `${alternative.id}_${criterion.id}`;
+                    const score = appData.scores[scoreKey];
+                    if (score && !isNaN(score) && score !== '') {
+                        hasValidScores = true;
+                        const weightedScore = parseFloat(score) * criterion.weight / 100;
+                        totalScore += weightedScore;
+                        criteriaScores[criterion.name] = {
+                            score: score,
+                            weighted: weightedScore.toFixed(2)
+                        };
+                    }
+                });
+                
+                scores[alternative.id] = {
+                    alternative,
+                    totalScore: hasValidScores ? totalScore.toFixed(2) : '0.00',
+                    criteriaScores,
+                    hasValidScores
+                };
+            });
+
+            // Sort by score (put alternatives with scores first)
+            const sorted = Object.entries(scores)
+                .sort((a, b) => {
+                    // First sort by whether they have scores
+                    if (a[1].hasValidScores && !b[1].hasValidScores) return -1;
+                    if (!a[1].hasValidScores && b[1].hasValidScores) return 1;
+                    // Then by score
+                    return parseFloat(b[1].totalScore) - parseFloat(a[1].totalScore);
+                });
+
+            // Update recommendation table
+            sorted.forEach((entry, index) => {
+                const [id, data] = entry;
+                const row = tbody.insertRow();
+                if (index === 0 && data.hasValidScores) row.classList.add('rank-1');
+                
+                let topCriteria = 'No scores available';
+                if (Object.keys(data.criteriaScores).length > 0) {
+                    topCriteria = Object.entries(data.criteriaScores)
+                        .sort((a, b) => parseFloat(b[1].weighted) - parseFloat(a[1].weighted))
+                        .slice(0, 2)
+                        .map(([name, scores]) => `${name}: ${scores.weighted}`)
+                        .join(', ');
+                }
+                
+                row.innerHTML = `
+                    <td>${index + 1}</td>
+                    <td>${data.alternative.name}</td>
+                    <td>${data.totalScore}${!data.hasValidScores ? ' <small class="text-muted">(unscored)</small>' : ''}</td>
+                    <td><small>${topCriteria}</small></td>
+                `;
+            });
+
+            // Update summary
+            if (sorted.length > 0) {
+                const top = sorted[0][1];
+                document.getElementById('summaryTitle').textContent = appData.setup.title || 'Untitled Decision';
+                document.getElementById('summaryAlternative').textContent = top.alternative.name;
+                
+                if (sorted.length > 1 && top.hasValidScores) {
+                    const second = sorted.find(entry => entry[1].hasValidScores && entry[1].alternative.id !== top.alternative.id);
+                    if (second) {
+                        const diff = ((parseFloat(top.totalScore) - parseFloat(second[1].totalScore)) / parseFloat(second[1].totalScore) * 100).toFixed(1);
+                        document.getElementById('summaryDifference').textContent = `${diff}% higher than second place`;
+                    } else {
+                        document.getElementById('summaryDifference').textContent = 'Only one scored alternative';
+                    }
+                } else {
+                    document.getElementById('summaryDifference').textContent = top.hasValidScores ? 'Only one alternative' : 'No scores available';
+                }
+
+                // Update top alternative info
+                const info = document.getElementById('topAlternativeInfo');
+                info.innerHTML = `
+                    <strong>Top Recommendation: ${top.alternative.name}</strong><br>
+                    Total Score: ${top.totalScore}<br>
+                    ${top.alternative.description ? top.alternative.description : ''}
+                    ${!top.hasValidScores ? '<br><span class="text-warning">Note: This alternative has not been scored yet</span>' : ''}
+                `;
+            }
+        }
+
+        // Export to PDF
+        function exportToPDF() {
+            const { jsPDF } = window.jspdf;
+            const doc = new jsPDF();
+            
+            // Title
+            doc.setFontSize(20);
+            doc.text('Decision Analysis Report', 20, 20);
+            
+            // Decision info
+            doc.setFontSize(12);
+            doc.text(`Decision: ${appData.setup.title}`, 20, 35);
+            doc.text(`Date: ${appData.setup.date}`, 20, 45);
+            doc.text(`Owner: ${appData.setup.owner || 'N/A'}`, 20, 55);
+            
+            // Criteria
+            doc.setFontSize(14);
+            doc.text('Evaluation Criteria:', 20, 70);
+            doc.setFontSize(10);
+            let yPos = 80;
+            appData.criteria.forEach(criterion => {
+                doc.text(`- ${criterion.name}: ${criterion.weight}%`, 25, yPos);
+                yPos += 10;
+            });
+            
+            // Alternatives and scores
+            yPos += 10;
+            doc.setFontSize(14);
+            doc.text('Alternatives Ranking:', 20, yPos);
+            yPos += 10;
+            
+            const scores = {};
+            appData.alternatives.forEach(alternative => {
+                let totalScore = 0;
+                appData.criteria.forEach(criterion => {
+                    const scoreKey = `${alternative.id}_${criterion.id}`;
+                    const score = appData.scores[scoreKey];
+                    if (score && !isNaN(score)) {
+                        totalScore += parseFloat(score) * criterion.weight / 100;
+                    }
+                });
+                scores[alternative.id] = totalScore;
+            });
+            
+            const sorted = Object.entries(scores)
+                .sort((a, b) => b[1] - a[1]);
+            
+            doc.setFontSize(10);
+            sorted.forEach((entry, index) => {
+                const [id, score] = entry;
+                const alternative = appData.alternatives.find(a => a.id === id);
+                doc.text(`${index + 1}. ${alternative.name}: ${score.toFixed(2)}`, 25, yPos);
+                yPos += 10;
+            });
+            
+            // Risks
+            if (appData.risks.length > 0) {
+                yPos += 10;
+                doc.setFontSize(14);
+                doc.text('Key Risks:', 20, yPos);
+                yPos += 10;
+                doc.setFontSize(10);
+                appData.risks.slice(0, 5).forEach(risk => {
+                    doc.text(`- ${risk.description} (Exposure: ${risk.exposure})`, 25, yPos);
+                    yPos += 10;
+                });
+            }
+            
+            // Recommendation
+            yPos += 10;
+            doc.setFontSize(14);
+            doc.text('Recommendation:', 20, yPos);
+            yPos += 10;
+            doc.setFontSize(10);
+            if (sorted.length > 0) {
+                const topAlternative = appData.alternatives.find(a => a.id === sorted[0][0]);
+                doc.text(`Recommended: ${topAlternative.name}`, 25, yPos);
+                yPos += 10;
+                
+                if (document.getElementById('overrideRecommendation').checked) {
+                    doc.text('OVERRIDE: ' + document.getElementById('overrideJustification').value, 25, yPos);
+                }
+            }
+            
+            // Save the PDF
+            doc.save('decision-analysis-report.pdf');
+        }
+
+        // Update all tables
+        function updateAllTables() {
+            updateCriteriaTable();
+            updateAlternativesTable();
+            updateScoringTable();
+            updateRisksTable();
+            updateRiskHeatmap();
+        }
+
+        // Sample data
+        function loadSampleData() {
+            appData = {
+                setup: {
+                    title: 'Select New Office Location',
+                    description: 'Decision on where to establish our new headquarters considering cost, accessibility, and growth potential.',
+                    owner: 'Operations Committee',
+                    date: new Date().toISOString().split('T')[0],
+                    scoringScale: '1-5'
+                },
+                criteria: [
+                    { id: '1', name: 'Cost Effectiveness', description: 'Total cost including rent, utilities, and maintenance', weight: 30 },
+                    { id: '2', name: 'Accessibility', description: 'Proximity to public transport and major highways', weight: 25 },
+                    { id: '3', name: 'Space Availability', description: 'Current and future space requirements', weight: 20 },
+                    { id: '4', name: 'Talent Pool', description: 'Access to skilled workforce in the area', weight: 15 },
+                    { id: '5', name: 'Growth Potential', description: 'Future expansion possibilities in the location', weight: 10 }
+                ],
+                alternatives: [
+                    { id: '1', name: 'Downtown District', description: 'Central business location with excellent connectivity', cost: '$15,000/month', timeline: 'Immediate' },
+                    { id: '2', name: 'Tech Park Area', description: 'Modern office space with tech-focused amenities', cost: '$12,000/month', timeline: '3 months' },
+                    { id: '3', name: 'Suburban Complex', description: 'Spacious facility with parking and expansion options', cost: '$8,000/month', timeline: '6 months' }
+                ],
+                risks: [
+                    { id: '1', description: 'Rising rental costs in downtown area', probability: 4, impact: 4, exposure: 16 },
+                    { id: '2', description: 'Transportation infrastructure delays', probability: 3, impact: 3, exposure: 9 },
+                    { id: '3', description: 'Talent shortage in suburban areas', probability: 2, impact: 4, exposure: 8 }
+                ],
+                scores: {
+                    '1_1': '3', '1_2': '5', '1_3': '2', '1_4': '5', '1_5': '3',
+                    '2_1': '4', '2_2': '4', '2_3': '4', '2_4': '4', '2_5': '4',
+                    '3_1': '5', '3_2': '2', '3_3': '5', '3_4': '2', '3_5': '5'
+                }
+            };
+            
+            saveData();
+            populateForm();
+            updateAllTables();
+            updateTabStates();
+            
+            // Enable all tabs for demo
+            ['criteria', 'alternatives', 'risks', 'recommendation'].forEach(tab => enableTab(tab));
+            
+            alert('Sample data loaded successfully!');
+        }
+    </script>
+</body>
+</html>
